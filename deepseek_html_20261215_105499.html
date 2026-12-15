@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Трофимов Егор — Трейдер</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://unpkg.com/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { min-height: 100%; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    body {
+      background: linear-gradient(160deg, #0a0a1a 0%, #14102e 50%, #0a0a1a 100%);
+      color: #fff;
+      position: relative;
+      overflow-x: hidden;
+    }
+    #chart-bg {
+      position: fixed; inset: 0;
+      opacity: 0.22;
+      z-index: 0;
+      pointer-events: none;
+    }
+    #overlay {
+      position: fixed; inset: 0;
+      background: radial-gradient(circle at 50% 30%, rgba(36,129,204,0.15), transparent 60%);
+      z-index: 0;
+      pointer-events: none;
+    }
+    .wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 32px 20px 40px;
+    }
+
+    /* ==== HEADER ==== */
+    .hero { text-align: center; margin-bottom: 28px; }
+    .avatar {
+      width: 96px; height: 96px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #2481cc, #1a5fa8);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 40px;
+      margin: 0 auto 16px;
+      box-shadow: 0 8px 32px rgba(36,129,204,0.5);
+      border: 2px solid rgba(255,255,255,0.15);
+    }
+    .hero h1 {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      margin-bottom: 6px;
+    }
+    .hero .role {
+      font-size: 14px;
+      color: #7fb8e8;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      font-weight: 600;
+    }
+
+    /* ==== CARD ==== */
+    .card {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+      backdrop-filter: blur(10px);
+    }
+    .card p {
+      font-size: 15px;
+      line-height: 1.6;
+      color: rgba(255,255,255,0.88);
+    }
+    .card p strong { color: #fff; }
+    .highlight {
+      color: #4ade80;
+      font-weight: 700;
+    }
+
+    /* ==== STATS ==== */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .stat {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      padding: 16px 8px;
+      text-align: center;
+    }
+    .stat .num {
+      font-size: 22px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #4ade80, #22d3ee);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 4px;
+    }
+    .stat .label {
+      font-size: 11px;
+      color: rgba(255,255,255,0.6);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* ==== FEATURES ==== */
+    .features { margin-bottom: 20px; }
+    .features h3 {
+      font-size: 13px;
+      color: rgba(255,255,255,0.6);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+    .feature {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: rgba(255,255,255,0.88);
+      margin-bottom: 10px;
+    }
+    .feature .check {
+      color: #4ade80;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    /* ==== QUOTE ==== */
+    .quote {
+      background: rgba(36,129,204,0.1);
+      border-left: 3px solid #2481cc;
+      padding: 14px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-style: italic;
+      color: rgba(255,255,255,0.75);
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+
+    /* ==== CTA ==== */
+    .cta {
+      text-align: center;
+      margin-top: 8px;
+    }
+    .cta-text {
+      font-size: 15px;
+      color: rgba(255,255,255,0.9);
+      margin-bottom: 14px;
+      font-weight: 500;
+    }
+    button {
+      width: 100%;
+      padding: 18px;
+      font-size: 17px;
+      font-weight: 700;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, #2481cc, #1a5fa8);
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 8px 28px rgba(36,129,204,0.5);
+      transition: transform 0.15s, box-shadow 0.15s;
+      letter-spacing: 0.3px;
+    }
+    button:active {
+      transform: scale(0.97);
+      box-shadow: 0 4px 16px rgba(36,129,204,0.4);
+    }
+    .subnote {
+      font-size: 12px;
+      color: rgba(255,255,255,0.45);
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div id="chart-bg"></div>
+  <div id="overlay"></div>
+
+  <div class="wrap">
+    <!-- HERO -->
+    <div class="hero">
+      <div class="avatar">📊</div>
+      <h1>Трофимов Егор</h1>
+      <div class="role">Трейдер · Публичный портфель</div>
+    </div>
+
+    <!-- ГЛАВНЫЙ ТЕКСТ -->
+    <div class="card">
+      <p>
+        <strong>Трофимов Егор</strong> — трейдер, который <strong>открыто показывает все свои позиции, входы, фиксации</strong>.
+        Ежедневно публикует свои мысли по рынку.
+        <span class="highlight">86% сигналов отрабатывают по тейку.</span>
+      </p>
+    </div>
+
+    <!-- СТАТИСТИКА -->
+    <div class="stats">
+      <div class="stat">
+        <div class="num">86%</div>
+        <div class="label">Тейков</div>
+      </div>
+      <div class="stat">
+        <div class="num">100%</div>
+        <div class="label">Открытость</div>
+      </div>
+      <div class="stat">
+        <div class="num">24/7</div>
+        <div class="label">На связи</div>
+      </div>
+    </div>
+
+    <!-- ЧТО ПОЛУЧИШЬ -->
+    <div class="features">
+      <h3>Что ты получишь в канале</h3>
+      <div class="feature"><span class="check">✓</span><span>Все входы и фиксации в реальном времени — без «задним числом»</span></div>
+      <div class="feature"><span class="check">✓</span><span>Ежедневные обзоры рынка и разборы ситуаций</span></div>
+      <div class="feature"><span class="check">✓</span><span>Понятные точки входа, стопы и тейк-профиты</span></div>
+      <div class="feature"><span class="check">✓</span><span>Обратная связь и ответы на вопросы участников</span></div>
+      <div class="feature"><span class="check">✓</span><span>Никаких «сигналов за 5 секунд до движения» — только честная торговля</span></div>
+    </div>
+
+    <!-- ЦИТАТА -->
+    <div class="quote">
+      «Рынок не терпит жадных и глупых. Здесь побеждает дисциплина и открытость».
+    </div>
+
+    <!-- CTA -->
+    <div class="cta">
+      <div class="cta-text">Подавай заявку — сигнал уже ждёт тебя!</div>
+      <button onclick="openChannel()">🚀 Вступить в канал</button>
+      <div class="subnote">Нажми кнопку — откроется закрытый канал</div>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    // === График-фон ===
+    const container = document.getElementById('chart-bg');
+    const chart = LightweightCharts.createChart(container, {
+      layout: {
+        background: { color: 'transparent' },
+        textColor: 'rgba(255,255,255,0.5)',
+      },
+      grid: {
+        vertLines: { color: 'rgba(255,255,255,0.04)' },
+        horzLines: { color: 'rgba(255,255,255,0.04)' },
+      },
+      rightPriceScale: { borderColor: 'rgba(255,255,255,0.08)' },
+      timeScale: { borderColor: 'rgba(255,255,255,0.08)', visible: false },
+      handleScroll: false,
+      handleScale: false,
+    });
+
+    const series = chart.addCandlestickSeries({
+      upColor: 'rgba(38, 166, 154, 0.9)',
+      downColor: 'rgba(239, 83, 80, 0.9)',
+      borderVisible: false,
+      wickUpColor: 'rgba(38, 166, 154, 0.9)',
+      wickDownColor: 'rgba(239, 83, 80, 0.9)',
+    });
+
+    fetch('https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1h&limit=200')
+      .then(r => r.json())
+      .then(data => {
+        const candles = data.map(d => ({
+          time: Math.floor(d[0] / 1000),
+          open: parseFloat(d[1]),
+          high: parseFloat(d[2]),
+          low: parseFloat(d[3]),
+          close: parseFloat(d[4]),
+        }));
+        series.setData(candles);
+        chart.timeScale().fitContent();
+      })
+      .catch(err => console.error('Ошибка данных:', err));
+
+    function resize() {
+      chart.applyOptions({ width: window.innerWidth, height: window.innerHeight });
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // === Кнопка → канал ===
+    function openChannel() {
+      const url = 'https://t.me/+4mRz7bshOoYxZDAy';
+      if (tg.openTelegramLink) {
+        tg.openTelegramLink(url);
+      } else {
+        window.open(url, '_blank');
+      }
+    }
+  </script>
+</body>
+</html>
